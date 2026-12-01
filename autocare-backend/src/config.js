@@ -36,6 +36,10 @@ export const config = {
   mail: {
     from: process.env.MAIL_FROM || '',
     brevoKey: process.env.BREVO_API_KEY || '',
+    mailjet: {
+      apiKey: process.env.MAILJET_API_KEY || '',
+      secretKey: process.env.MAILJET_SECRET_KEY || '',
+    },
     smtp: {
       host: process.env.SMTP_HOST || '',
       port: Number(process.env.SMTP_PORT || 465),

@@ -3,6 +3,7 @@ import cors from 'cors';
 import { config } from './config.js';
 import { q } from './db.js';
 import { errorHandler } from './errors.js';
+import { mailService } from './mailer.js';
 import { router as auth } from './routes/auth.js';
 import { router as password } from './routes/password.js';
 import { router as me } from './routes/me.js';
@@ -34,8 +35,10 @@ app.use(errorHandler);
 app.listen(config.port, () => {
   console.log(`AutoCARe API running at http://localhost:${config.port}/api`);
   console.log(`Allowing requests from: ${config.frontendUrls.join(', ')}`);
-  const { brevoKey, smtp } = config.mail;
-  if (!brevoKey && !smtp.host) {
+  const service = mailService(config.mail);
+  if (service) {
+    console.log(`Email is sent with ${service}.`);
+  } else {
     console.log(config.isProduction
       ? 'WARNING: email is not set up, so password reset emails cannot be sent.'
       : 'Email is not set up: password reset codes will be printed in this terminal.');

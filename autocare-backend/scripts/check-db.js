@@ -2,6 +2,7 @@
 // Connects to your database, lists the tables, and checks that the columns the API needs exist.
 import { pool } from '../src/db.js';
 import { config } from '../src/config.js';
+import { mailService } from '../src/mailer.js';
 
 const REQUIRED = {
   users: ['user_id', 'full_name', 'email', 'password_hash', 'phone', 'role', 'is_active', 'username', 'loyalty_points'],
@@ -25,9 +26,11 @@ function explain(err) {
 }
 
 function emailStatus() {
-  const { brevoKey, smtp, from } = config.mail;
-  if (brevoKey) return `Brevo (HTTPS API), sender: ${from || 'MAIL_FROM is not set!'}`;
-  if (smtp.host) return `SMTP ${smtp.host}:${smtp.port}, sender: ${from || smtp.user || 'MAIL_FROM is not set!'}`;
+  const { smtp, from } = config.mail;
+  const service = mailService(config.mail);
+  if (service === 'Brevo') return `Brevo (HTTPS API), sender: ${from || 'MAIL_FROM is not set!'}`;
+  if (service === 'Mailjet') return `Mailjet (HTTPS API), sender: ${from || 'MAIL_FROM is not set!'}`;
+  if (service === 'SMTP') return `SMTP ${smtp.host}:${smtp.port}, sender: ${from || smtp.user || 'MAIL_FROM is not set!'}`;
   return 'not set up. Password reset codes will be printed in the terminal where "npm start" runs (fine for testing).';
 }
 
