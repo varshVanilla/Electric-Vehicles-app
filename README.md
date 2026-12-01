@@ -70,7 +70,7 @@ Chatbot prototype with curated maintenance knowledge base and safe advisory resp
 6) Testing and Documentation
 Test plan, user guide, technical documentation, deployment notes and final presentation materials.
 
-# To start up
+# To Start Up
 1) Frontend command
 cd autocare-frontend
 npm install
