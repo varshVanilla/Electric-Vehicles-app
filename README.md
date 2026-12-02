@@ -84,6 +84,10 @@ npm start
 
 3) Please make sure using command prompt NOT powershell
 
+4) npm run check-db 
+-- This command is to check whatever database is ready to use or any connection issue. -- 
+if the output show as MISSING TABLE or NEED FIX mean that the database is no ready for insert data or get data for it.
+
 
 
 
