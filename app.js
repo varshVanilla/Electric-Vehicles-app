@@ -17,7 +17,7 @@ app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
 // Serve frontend files from the public folder
-app.use(express.static(path.join(__dirname, 'public')));
+app.use(express.static(path.join(__dirname, 'public'), { index: false }));
 
 
 // ==========================================
@@ -25,7 +25,7 @@ app.use(express.static(path.join(__dirname, 'public')));
 // ==========================================
 
 app.get('/', (req, res) => {
-  res.sendFile(path.join(__dirname, 'public', 'index.html'));
+  res.redirect('/appointments.html');
 });
 
 
@@ -308,13 +308,9 @@ app.get('/api/staff/dashboard', async (req, res) => {
 });
 
 
-require('dotenv').config();
-
-const app = require('./server');
 const port = Number(process.env.PORT) || 3000;
-const host = process.env.HOST || '127.0.0.1';
 
-app.listen(port, host, () => {
+app.listen(port, '0.0.0.0', () => {
   console.log(`AuToCare running at http://localhost:${port}`);
   console.log('Workshop data is loaded from the configured SQL database.');
 });
