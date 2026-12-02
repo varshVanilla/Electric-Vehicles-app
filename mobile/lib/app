@@ -1,0 +1,370 @@
+
+import 'dart:convert';
+import 'package:flutter/material.dart';
+import 'package:http/http.dart' as http;
+import 'package:shared_preferences/shared_preferences.dart';
+
+const String apiUrl =
+    'http://10.0.2.2:3000/api/staff/dashboard';
+
+void main() {
+  runApp(const SmartVehicleApp());
+}
+
+class SmartVehicleApp extends StatelessWidget {
+  const SmartVehicleApp({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      debugShowCheckedModeBanner: false,
+      title: 'SmartVehicle Staff',
+      theme: ThemeData(
+        colorSchemeSeed: Colors.blue,
+        useMaterial3: true,
+      ),
+      home: const StaffDashboard(),
+    );
+  }
+}
+
+class StaffDashboard extends StatefulWidget {
+  const StaffDashboard({super.key});
+
+  @override
+  State<StaffDashboard> createState() =>
+      _StaffDashboardState();
+}
+
+class _StaffDashboardState extends State<StaffDashboard> {
+
+  Map<String, dynamic>? data;
+
+  bool loading = true;
+  String error = '';
+
+  @override
+  void initState() {
+    super.initState();
+    loadDashboard();
+  }
+
+  // Retrieve the SAME API data as the website
+  Future<void> loadDashboard() async {
+
+    setState(() {
+      loading = true;
+      error = '';
+    });
+
+    try {
+
+      final prefs =
+          await SharedPreferences.getInstance();
+
+      final token = prefs.getString('staffToken');
+
+      final response = await http.get(
+        Uri.parse(apiUrl),
+        headers: {
+          'Authorization': 'Bearer $token',
+          'Content-Type': 'application/json',
+        },
+      );
+
+      if (response.statusCode != 200) {
+        throw Exception('Unable to load dashboard data');
+      }
+
+      final result = jsonDecode(response.body);
+
+      setState(() {
+        data = result;
+        loading = false;
+      });
+
+    } catch (e) {
+
+      setState(() {
+        error = e.toString();
+        loading = false;
+      });
+
+    }
+  }
+
+  Widget statisticCard(
+      String title, dynamic value, IconData icon) {
+
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+
+            Icon(icon, size: 28),
+
+            const SizedBox(height: 10),
+
+            Text(title),
+
+            Text(
+              '$value',
+              style: const TextStyle(
+                fontSize: 25,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget sectionTitle(String title) {
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(
+        vertical: 12,
+      ),
+
+      child: Text(
+        title,
+        style: const TextStyle(
+          fontSize: 19,
+          fontWeight: FontWeight.bold,
+        ),
+      ),
+    );
+  }
+
+  Widget appointmentCard(dynamic appointment) {
+
+    return Card(
+      child: ListTile(
+
+        leading: const Icon(Icons.calendar_month),
+
+        title: Text(
+          appointment['customer'] ?? 'Customer',
+          style: const TextStyle(
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+
+        subtitle: Text(
+          '${appointment['registration_no']}\n'
+          '${appointment['service_type']}\n'
+          '${appointment['appointment_date']}',
+        ),
+
+        isThreeLine: true,
+
+        trailing: Text(
+          appointment['status'] ?? '',
+        ),
+
+      ),
+    );
+  }
+
+  Widget customerCard(dynamic customer) {
+
+    return Card(
+      child: ListTile(
+        leading: const Icon(Icons.person),
+
+        title: Text(customer['name'] ?? ''),
+
+        subtitle: Text(
+          '${customer['email']}\n'
+          '${customer['phone'] ?? '-'}',
+        ),
+
+        isThreeLine: true,
+      ),
+    );
+  }
+
+  Widget vehicleCard(dynamic vehicle) {
+
+    return Card(
+      child: ListTile(
+        leading: const Icon(Icons.directions_car),
+
+        title: Text(
+          '${vehicle['make']} ${vehicle['model']}',
+        ),
+
+        subtitle: Text(
+          'Owner: ${vehicle['owner']}\n'
+          'Registration: ${vehicle['registration_no']}\n'
+          'Year: ${vehicle['year']}',
+        ),
+
+        isThreeLine: true,
+      ),
+    );
+  }
+
+  Widget serviceCard(dynamic service) {
+
+    return Card(
+      child: ListTile(
+        leading: const Icon(Icons.build),
+
+        title: Text(service['service_type'] ?? ''),
+
+        subtitle: Text(
+          'Vehicle: ${service['registration_no']}\n'
+          'Date: ${service['service_date']}\n'
+          'Cost: \$${service['cost']}',
+        ),
+
+        isThreeLine: true,
+
+        trailing: Text(service['status'] ?? ''),
+      ),
+    );
+  }
+
+  Widget maintenanceCard(dynamic reminder) {
+
+    return Card(
+      child: ListTile(
+        leading: const Icon(Icons.notifications),
+
+        title: Text(reminder['reminder'] ?? ''),
+
+        subtitle: Text(
+          'Vehicle: ${reminder['registration_no']}\n'
+          'Due: ${reminder['due_date']}\n'
+          'Status: ${reminder['status']}',
+        ),
+
+        isThreeLine: true,
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+
+    if (loading) {
+      return const Scaffold(
+        body: Center(
+          child: CircularProgressIndicator(),
+        ),
+      );
+    }
+
+    if (error.isNotEmpty) {
+      return Scaffold(
+        body: Center(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(error),
+              ElevatedButton(
+                onPressed: loadDashboard,
+                child: const Text('Try Again'),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    final counts =
+        data!['counts'] as Map<String, dynamic>;
+
+    return Scaffold(
+
+      appBar: AppBar(
+        title: const Text('Staff Dashboard'),
+
+        actions: [
+          IconButton(
+            onPressed: loadDashboard,
+            icon: const Icon(Icons.refresh),
+          ),
+        ],
+      ),
+
+      body: RefreshIndicator(
+
+        onRefresh: loadDashboard,
+
+        child: ListView(
+          padding: const EdgeInsets.all(16),
+
+          children: [
+
+            const Text(
+              'Welcome, Staff Administrator',
+              style: TextStyle(
+                fontSize: 21,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+
+            sectionTitle('Dashboard Overview'),
+
+            statisticCard(
+              'Total Appointments',
+              counts['totalAppointments'],
+              Icons.calendar_month,
+            ),
+
+            statisticCard(
+              'Pending Appointments',
+              counts['pendingAppointments'],
+              Icons.pending_actions,
+            ),
+
+            statisticCard(
+              'Completed Services',
+              counts['completedServices'],
+              Icons.check_circle,
+            ),
+
+            statisticCard(
+              'Ongoing Services',
+              counts['ongoingServices'],
+              Icons.build_circle,
+            ),
+
+            sectionTitle('Recent Appointments'),
+
+            ...data!['appointments']
+                .map<Widget>((a) => appointmentCard(a)),
+
+            sectionTitle('Customers'),
+
+            ...data!['customers']
+                .map<Widget>((c) => customerCard(c)),
+
+            sectionTitle('Vehicles'),
+
+            ...data!['vehicles']
+                .map<Widget>((v) => vehicleCard(v)),
+
+            sectionTitle('Service Records'),
+
+            ...data!['services']
+                .map<Widget>((s) => serviceCard(s)),
+
+            sectionTitle('Maintenance Reminders'),
+
+            ...data!['reminders']
+                .map<Widget>((m) => maintenanceCard(m)),
+
+          ],
+        ),
+      ),
+    );
+  }
+}
